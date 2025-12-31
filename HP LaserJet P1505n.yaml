@@ -1,0 +1,724 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: 7df96b18c230490a9a0a9e2307226338
+      name: Templates
+    - uuid: d3946f7107f14862a29e3e843fca2c99
+      name: Templates/Printers
+  templates:
+    - uuid: 550e8400e29b41d4a716446655440000
+      template: 'HP LaserJet P1505n'
+      name: 'HP LaserJet P1505n'
+      description: |
+        Template complet pour HP LaserJet P1505n
+        
+        Monitore :
+        - Compteur de pages
+        - Niveau de toner (%)
+        - État de l'imprimante
+        - Bac papier
+        - Statistiques réseau
+        - Uptime
+        
+        Version: 2.0
+        Testé avec firmware: 20100617
+      groups:
+        - name: Templates
+        - name: Templates/Printers
+      items:
+        - uuid: 6ba7b8109dad41d180b400c04fd43120
+          name: 'ICMP ping'
+          type: SIMPLE
+          key: icmpping
+          history: 7d
+          valuemap:
+            name: 'Service state'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd43121
+              expression: 'max(/HP LaserJet P1505n/icmpping,#3)=0'
+              name: 'Printer {HOST.NAME} is unreachable'
+              priority: HIGH
+              description: 'Last 3 ICMP pings failed'
+              manual_close: 'YES'
+        - uuid: 6ba7b8109dad41d180b400c04fd43122
+          name: 'ICMP loss'
+          type: SIMPLE
+          key: icmppingloss
+          history: 7d
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd43123
+              expression: 'min(/HP LaserJet P1505n/icmppingloss,5m)>{$ICMP_LOSS_WARN:20}'
+              name: 'High ICMP ping loss on {HOST.NAME}'
+              priority: WARNING
+              description: 'ICMP packet loss detected'
+              dependencies:
+                - name: 'Printer {HOST.NAME} is unreachable'
+                  expression: 'max(/HP LaserJet P1505n/icmpping,#3)=0'
+        - uuid: 6ba7b8109dad41d180b400c04fd43124
+          name: 'ICMP response time'
+          type: SIMPLE
+          key: icmppingsec
+          history: 7d
+          value_type: FLOAT
+          units: s
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd43125
+              expression: 'avg(/HP LaserJet P1505n/icmppingsec,5m)>{$ICMP_RESPONSE_TIME_WARN:0.15}'
+              name: 'High ICMP ping response time on {HOST.NAME}'
+              priority: WARNING
+              description: 'ICMP response time is too high'
+              dependencies:
+                - name: 'High ICMP ping loss on {HOST.NAME}'
+                  expression: 'min(/HP LaserJet P1505n/icmppingloss,5m)>{$ICMP_LOSS_WARN:20}'
+                - name: 'Printer {HOST.NAME} is unreachable'
+                  expression: 'max(/HP LaserJet P1505n/icmpping,#3)=0'
+        - uuid: 6ba7b8109dad41d180b400c04fd43100
+          name: 'Input tray - Capacité'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.8.2.1.9.1.1
+          key: input.capacity
+          delay: 1h
+          history: 30d
+          units: sheets
+          tags:
+            - tag: component
+              value: input
+        - uuid: 6ba7b8109dad41d180b400c04fd43101
+          name: 'Input tray - Type de papier'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.8.2.1.12.1.1
+          key: input.media.type
+          delay: 1h
+          history: 30d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: input
+        - uuid: 6ba7b8109dad41d180b400c04fd43116
+          name: 'Network - Erreurs entrantes'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.14.1
+          key: net.if.in.errors
+          history: 7d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+          tags:
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd43117
+              expression: 'min(/HP LaserJet P1505n/net.if.in.errors,5m)>2'
+              name: 'High network errors on {HOST.NAME}'
+              priority: WARNING
+              description: 'Network interface has errors'
+        - uuid: 6ba7b8109dad41d180b400c04fd43112
+          name: 'Network - Octets reçus'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.10.1
+          key: net.if.in.octets
+          history: 7d
+          units: B
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+          tags:
+            - tag: component
+              value: network
+        - uuid: 6ba7b8109dad41d180b400c04fd43114
+          name: 'Network - Paquets reçus'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.11.1
+          key: net.if.in.packets
+          history: 7d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+          tags:
+            - tag: component
+              value: network
+        - uuid: 6ba7b8109dad41d180b400c04fd43113
+          name: 'Network - Octets envoyés'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.16.1
+          key: net.if.out.octets
+          history: 7d
+          units: B
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+          tags:
+            - tag: component
+              value: network
+        - uuid: 6ba7b8109dad41d180b400c04fd43115
+          name: 'Network - Paquets envoyés'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.17.1
+          key: net.if.out.packets
+          history: 7d
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+          tags:
+            - tag: component
+              value: network
+        - uuid: 6ba7b8109dad41d180b400c04fd43118
+          name: 'Network - Vitesse interface'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.5.1
+          key: net.if.speed
+          delay: 1h
+          history: 30d
+          units: bps
+          tags:
+            - tag: component
+              value: network
+        - uuid: 6ba7b8109dad41d180b400c04fd43110
+          name: 'Network - Interface status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.8.1
+          key: net.if.status
+          history: 7d
+          valuemap:
+            name: 'Interface Status'
+          tags:
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd43111
+              expression: 'last(/HP LaserJet P1505n/net.if.status)<>1'
+              name: 'Network interface down on {HOST.NAME}'
+              priority: AVERAGE
+              description: 'Network interface is not up'
+        - uuid: 6ba7b8109dad41d180b400c04fd430d2
+          name: 'Printer error state'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.25.3.5.1.2.1
+          key: printer.error
+          history: 7d
+          value_type: TEXT
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  // Decode hex error state
+                  var hex = value.replace(/\s/g, '');
+                  if (hex === '00') return 'No Error';
+                  
+                  var errors = [];
+                  var byte = parseInt(hex, 16);
+                  
+                  if (byte & 0x80) errors.push('Low Paper');
+                  if (byte & 0x40) errors.push('No Paper');
+                  if (byte & 0x20) errors.push('Low Toner');
+                  if (byte & 0x10) errors.push('No Toner');
+                  if (byte & 0x08) errors.push('Door Open');
+                  if (byte & 0x04) errors.push('Jammed');
+                  if (byte & 0x02) errors.push('Offline');
+                  if (byte & 0x01) errors.push('Service Requested');
+                  
+                  return errors.length > 0 ? errors.join(', ') : 'Unknown Error';
+          tags:
+            - tag: component
+              value: printer
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd430d3
+              expression: 'find(/HP LaserJet P1505n/printer.error,,"like","No Error")=0'
+              name: 'Printer {HOST.NAME} has error: {ITEM.VALUE}'
+              priority: WARNING
+              description: 'Printer error detected'
+        - uuid: 6ba7b8109dad41d180b400c04fd430c7
+          name: 'Firmware version'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.11.2.3.9.4.2.1.1.3.5.0
+          key: printer.firmware
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c5
+          name: 'Modèle (HP propriétaire)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.11.2.3.9.4.2.1.1.3.2.0
+          key: printer.model.hp
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          inventory_link: MODEL
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c4
+          name: 'Modèle (Printer-MIB)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.25.3.2.1.3.1
+          key: printer.model.mib
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430e1
+          name: 'Total pages printed (HP)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.5.0
+          key: printer.pages.total.hp
+          delay: 30m
+          history: 90d
+          units: pages
+          tags:
+            - tag: component
+              value: counter
+        - uuid: 6ba7b8109dad41d180b400c04fd430e0
+          name: 'Total pages printed (Printer-MIB)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.10.2.1.4.1.1
+          key: printer.pages.total.mib
+          delay: 30m
+          history: 90d
+          units: pages
+          preprocessing:
+            - type: SIMPLE_CHANGE
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: counter
+        - uuid: 6ba7b8109dad41d180b400c04fd430c6
+          name: 'Numéro de série'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.11.2.3.9.4.2.1.1.3.3.0
+          key: printer.serial
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          inventory_link: SERIALNO_A
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430d0
+          name: 'Printer status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.25.3.5.1.1.1
+          key: printer.status
+          history: 7d
+          valuemap:
+            name: 'Printer Status'
+          tags:
+            - tag: component
+              value: printer
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd430d1
+              expression: 'last(/HP LaserJet P1505n/printer.status)<>3'
+              name: 'Printer {HOST.NAME} is not idle (status: {ITEM.VALUE})'
+              priority: INFO
+              description: 'Printer status is not idle'
+        - uuid: 6ba7b8109dad41d180b400c04fd430c8
+          name: 'Device contact'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.4.0
+          key: system.contact
+          delay: 1h
+          history: 30d
+          value_type: CHAR
+          inventory_link: CONTACT
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c0
+          name: Hostname
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.5.0
+          key: system.hostname
+          delay: 1h
+          history: 30d
+          value_type: CHAR
+          inventory_link: NAME
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c9
+          name: 'Device location'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.6.0
+          key: system.location
+          delay: 1h
+          history: 30d
+          value_type: CHAR
+          inventory_link: LOCATION
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c3
+          name: 'MAC Address'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.2.2.1.6.1
+          key: system.mac
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          inventory_link: MACADDRESS_A
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  // Convert hex to MAC format
+                  return value.match(/.{1,2}/g).join(':').toUpperCase();
+          tags:
+            - tag: component
+              value: system
+        - uuid: 6ba7b8109dad41d180b400c04fd430c1
+          name: Uptime
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.1.3.0
+          key: system.uptime
+          delay: 5m
+          history: 7d
+          units: uptime
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd430c2
+              expression: 'last(/HP LaserJet P1505n/system.uptime)<600'
+              name: 'Printer {HOST.NAME} has been restarted'
+              priority: INFO
+              description: 'Uptime is less than 10 minutes'
+        - uuid: 6ba7b8109dad41d180b400c04fd430f1
+          name: 'Toner - Capacité maximale'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.11.1.1.8.1.1
+          key: toner.capacity.max
+          delay: 1d
+          history: 30d
+          units: units
+          tags:
+            - tag: component
+              value: toner
+        - uuid: 6ba7b8109dad41d180b400c04fd430f8
+          name: 'Toner - Couleur'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.12.1.1.4.1.1
+          key: toner.color
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: toner
+        - uuid: 6ba7b8109dad41d180b400c04fd430f0
+          name: 'Toner - Description'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.11.1.1.6.1.1
+          key: toner.description
+          delay: 1d
+          history: 30d
+          value_type: CHAR
+          tags:
+            - tag: component
+              value: toner
+        - uuid: 6ba7b8109dad41d180b400c04fd430f2
+          name: 'Toner - Niveau actuel'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.11.1.1.9.1.1
+          key: toner.level.current
+          delay: 15m
+          history: 30d
+          units: units
+          tags:
+            - tag: component
+              value: toner
+        - uuid: 6ba7b8109dad41d180b400c04fd430f6
+          name: 'Toner - Niveau HP (%)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.6.7.0
+          key: toner.level.hp
+          delay: 15m
+          history: 30d
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: toner
+        - uuid: 6ba7b8109dad41d180b400c04fd430f3
+          name: 'Toner - Niveau (%)'
+          type: CALCULATED
+          key: toner.level.percent
+          delay: 15m
+          history: 30d
+          value_type: FLOAT
+          units: '%'
+          params: '100*last(//toner.level.current)/last(//toner.capacity.max)'
+          tags:
+            - tag: component
+              value: toner
+          triggers:
+            - uuid: 6ba7b8109dad41d180b400c04fd430f4
+              expression: 'last(/HP LaserJet P1505n/toner.level.percent)<{$TONER_LOW_CRIT:10}'
+              name: 'Toner critical on {HOST.NAME} ({ITEM.VALUE}%)'
+              priority: HIGH
+              description: 'Toner level is below {$TONER_LOW_CRIT}%'
+            - uuid: 6ba7b8109dad41d180b400c04fd430f5
+              expression: 'last(/HP LaserJet P1505n/toner.level.percent)<{$TONER_LOW_WARN:20}'
+              name: 'Toner low on {HOST.NAME} ({ITEM.VALUE}%)'
+              priority: WARNING
+              description: 'Toner level is below {$TONER_LOW_WARN}%'
+              dependencies:
+                - name: 'Toner critical on {HOST.NAME} ({ITEM.VALUE}%)'
+                  expression: 'last(/HP LaserJet P1505n/toner.level.percent)<{$TONER_LOW_CRIT:10}'
+        - uuid: 6ba7b8109dad41d180b400c04fd430f7
+          name: 'Toner - Type'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.2.1.43.11.1.1.4.1.1
+          key: toner.type
+          delay: 1d
+          history: 30d
+          valuemap:
+            name: 'Toner Type'
+          tags:
+            - tag: component
+              value: toner
+      tags:
+        - tag: class
+          value: printer
+        - tag: color
+          value: monochrome
+        - tag: manufacturer
+          value: hp
+        - tag: model
+          value: laserjet-p1505n
+        - tag: network
+          value: ethernet
+        - tag: type
+          value: laser
+      macros:
+        - macro: '{$ICMP_LOSS_WARN}'
+          value: '20'
+          description: 'ICMP packet loss warning threshold (%)'
+        - macro: '{$ICMP_RESPONSE_TIME_WARN}'
+          value: '0.15'
+          description: 'ICMP response time warning threshold (s)'
+        - macro: '{$SNMP_COMMUNITY}'
+          value: public
+          description: 'SNMP community string'
+        - macro: '{$TONER_LOW_CRIT}'
+          value: '10'
+          description: 'Toner level critical threshold (%)'
+        - macro: '{$TONER_LOW_WARN}'
+          value: '20'
+          description: 'Toner level warning threshold (%)'
+      dashboards:
+        - uuid: 6ba7b8309dad41d180b400c04fd43300
+          name: 'HP LaserJet P1505n Overview'
+          display_period: '60'
+          auto_start: 'NO'
+          pages:
+            - name: Overview
+              widgets:
+                - type: graph
+                  width: '12'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: toner.level.percent
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: graph
+                  'y': '5'
+                  width: '12'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: printer.pages.total.hp
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: item
+                  'y': '10'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: description
+                      value: 'Printer Status'
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: printer.status
+                    - type: INTEGER
+                      name: show
+                      value: '1'
+                    - type: INTEGER
+                      name: show
+                      value: '2'
+                - type: item
+                  x: '6'
+                  'y': '10'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: description
+                      value: 'Total Pages'
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: printer.pages.total.hp
+                    - type: INTEGER
+                      name: show
+                      value: '1'
+                    - type: INTEGER
+                      name: show
+                      value: '2'
+                - type: graph
+                  x: '12'
+                  width: '12'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: net.if.in.octets
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: net.if.out.octets
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: graph
+                  x: '12'
+                  'y': '5'
+                  width: '12'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: icmppingsec
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: item
+                  x: '12'
+                  'y': '10'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: description
+                      value: 'Toner Level'
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: toner.level.percent
+                    - type: INTEGER
+                      name: show
+                      value: '1'
+                    - type: INTEGER
+                      name: show
+                      value: '2'
+                - type: item
+                  x: '18'
+                  'y': '10'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: description
+                      value: Uptime
+                    - type: ITEM
+                      name: itemid
+                      value:
+                        host: 'HP LaserJet P1505n'
+                        key: system.uptime
+                    - type: INTEGER
+                      name: show
+                      value: '1'
+                    - type: INTEGER
+                      name: show
+                      value: '2'
+      valuemaps:
+        - uuid: 6ba7b8409dad41d180b400c04fd43402
+          name: 'Interface Status'
+          mappings:
+            - value: '1'
+              newvalue: Up
+            - value: '2'
+              newvalue: Down
+            - value: '3'
+              newvalue: Testing
+            - value: '4'
+              newvalue: Unknown
+            - value: '5'
+              newvalue: Dormant
+            - value: '6'
+              newvalue: 'Not Present'
+            - value: '7'
+              newvalue: 'Lower Layer Down'
+        - uuid: 6ba7b8409dad41d180b400c04fd43400
+          name: 'Printer Status'
+          mappings:
+            - value: '1'
+              newvalue: Other
+            - value: '2'
+              newvalue: Unknown
+            - value: '3'
+              newvalue: Idle
+            - value: '4'
+              newvalue: Printing
+            - value: '5'
+              newvalue: Warmup
+        - uuid: 6ba7b8409dad41d180b400c04fd43403
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up
+        - uuid: 6ba7b8409dad41d180b400c04fd43401
+          name: 'Toner Type'
+          mappings:
+            - value: '1'
+              newvalue: Other
+            - value: '2'
+              newvalue: Unknown
+            - value: '3'
+              newvalue: Toner
+            - value: '4'
+              newvalue: 'Waste Toner'
+            - value: '5'
+              newvalue: Ink
+            - value: '6'
+              newvalue: 'Ink Cartridge'
+            - value: '7'
+              newvalue: 'Ink Ribbon'
+            - value: '8'
+              newvalue: 'Waste Ink'
